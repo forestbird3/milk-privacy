@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밀크웨이 — 멈추지 못하는 고양이 우유</title>
+<meta name="description" content="멈추지 못하는 고양이 우유를 친구와 한 폰으로! 방향을 나눠 쥐고 미로를 빠져나가는 협동 퍼즐 게임.">
+<meta property="og:title" content="밀크웨이">
+<meta property="og:description" content="멈추지 못하는 고양이 우유를 여럿이서 몰고 간다.">
+<meta property="og:image" content="img/meadow.jpg">
+<link rel="icon" href="img/icon.png">
+<style>
+  /* 게임과 같은 도트 테마 — 갈무리 글꼴(OFL), 계단 모서리 틀, 번지지 않는 그림자 */
+  @font-face { font-family: 'Galmuri11'; src: url('fonts/Galmuri11.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Galmuri11'; font-weight: 700; src: url('fonts/Galmuri11-Bold.woff2') format('woff2'); font-display: swap; }
+
+  :root {
+    --ink: #4a3b2f;
+    --ink-soft: #7a6553;
+    --line: #5a3e26;
+    --cream: #fff6e0;
+    --cream-deep: #f6e6bf;
+    --gold: #ffe3a0;
+    --gold-deep: #e8b94e;
+    --grass: #7cc24a;
+    --grass-deep: #2f5a2e;
+    --sky-top: #bfe6f7;
+    --sky-bottom: #e8f7fd;
+    --water: #4fb6e0;
+    --pink: #e2707f;
+    --px: 4px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: 'Galmuri11', system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--grass-deep);
+    line-height: 1.7;
+    -webkit-font-smoothing: none;
+  }
+  img { image-rendering: pixelated; display: block; max-width: 100%; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+  /* 계단 모서리 틀 — 모서리 한 칸을 깎은 픽셀 상자 */
+  .frame {
+    position: relative;
+    background: var(--cream);
+    border: var(--px) solid var(--line);
+    box-shadow: 0 var(--px) 0 0 var(--cream-deep) inset, var(--px) var(--px) 0 0 rgba(0,0,0,.25);
+    clip-path: polygon(
+      var(--px) 0, calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px),
+      100% calc(100% - var(--px)), calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - var(--px)) 100%,
+      var(--px) 100%, var(--px) calc(100% - var(--px)), 0 calc(100% - var(--px)), 0 var(--px), var(--px) var(--px));
+  }
+
+  /* ── 첫 화면: 하늘 + 흐르는 구름 + 흙길 위를 달리는 우유 ── */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(var(--sky-top), var(--sky-bottom) 70%);
+    padding: 56px 0 0;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0 0 auto 0; height: 260px;
+    background: url('img/sky-clouds.png') repeat-x 0 20px / 900px 260px;
+    image-rendering: pixelated;
+    animation: drift 120s linear infinite;
+    opacity: .9;
+  }
+  @keyframes drift { to { background-position: -900px 20px; } }
+  .hero-inner { position: relative; text-align: center; padding-bottom: 150px; }
+  .hero .icon { width: 96px; height: 96px; margin: 0 auto 16px; border: var(--px) solid var(--line); border-radius: 20px; image-rendering: auto; }
+  .title {
+    margin: 0;
+    font-size: clamp(48px, 10vw, 88px);
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--line);
+    text-shadow: var(--px) var(--px) 0 var(--gold-deep);
+  }
+  .tagline { margin: 8px 0 28px; font-size: clamp(16px, 2.4vw, 20px); color: var(--ink-soft); }
+  .ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 120px;
+    background: url('img/menu-road.png') repeat-x left bottom / auto 120px;
+    image-rendering: pixelated;
+  }
+  .runner {
+    position: absolute; bottom: 52px; left: -100px;
+    width: 80px; height: 80px;
+    background: url('img/cat-run.png') 0 0 / 320px 80px;
+    image-rendering: pixelated;
+    animation: steps4 .5s steps(4) infinite, run 14s linear infinite;
+  }
+  @keyframes steps4 { to { background-position: -320px 0; } }
+  @keyframes run { to { left: calc(100% + 100px); } }
+
+  /* 받기 단추 — 출시 전이라 링크를 걸지 않는다(aria-disabled) */
+  .stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .store {
+    display: inline-flex; align-items: center; gap: 12px;
+    width: 250px;
+    padding: 12px 20px;
+    background: var(--ink);
+    color: var(--cream);
+    border: var(--px) solid var(--line);
+    box-shadow: var(--px) var(--px) 0 0 rgba(0,0,0,.3);
+    text-align: left;
+    cursor: default;
+    user-select: none;
+  }
+  .store svg { flex: none; }
+  .store small { display: block; font-size: 12px; opacity: .75; line-height: 1.2; }
+  .store b { display: block; font-size: 18px; line-height: 1.3; }
+  .store .soon {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 2px 6px;
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  /* ── 본문 띠 ── */
+  section { padding: 72px 0; }
+  .band-cream { background: var(--cream); }
+  .band-grass { background: var(--grass); }
+  .band-water { background: var(--water); }
+  .band-night { background: #0f0c14; color: var(--cream); }
+  h2 {
+    margin: 0 0 32px;
+    font-size: clamp(26px, 4vw, 36px);
+    font-weight: 700;
+    color: var(--line);
+    text-align: center;
+  }
+  .band-night h2 { color: var(--gold); }
+  .lead { text-align: center; max-width: 640px; margin: -16px auto 36px; color: var(--ink-soft); }
+  .band-night .lead { color: #d9cfbf; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step { padding: 24px 22px; }
+  .step .num {
+    display: inline-block; width: 36px; height: 36px; line-height: 32px; text-align: center;
+    background: var(--gold); border: var(--px) solid var(--line); font-weight: 700; margin-bottom: 10px;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 20px; }
+  .step p { margin: 0; color: var(--ink-soft); }
+
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .shot { padding: 10px 10px 14px; }
+  .shot img { width: 100%; height: auto; border: var(--px) solid var(--line); }
+  .shot figcaption { margin-top: 10px; font-weight: 700; }
+  .shot figcaption span { display: block; font-weight: 400; color: var(--ink-soft); font-size: 14px; }
+  .shot.wide { grid-column: 1 / -1; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feat { padding: 20px; }
+  .feat h3 { margin: 0 0 6px; font-size: 18px; }
+  .feat p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  .feat .chip { display: inline-block; font-size: 12px; padding: 1px 8px; margin-bottom: 8px; color: var(--cream); background: var(--grass-deep); }
+
+  .cta { text-align: center; }
+  .cta .happy { width: 160px; height: 160px; margin: 0 auto 8px; }
+  .cta p { margin: 0 0 28px; color: #d9cfbf; }
+
+  footer { background: #1f1912; color: #bfb19c; padding: 32px 0 40px; font-size: 14px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; }
+  footer a { color: var(--gold); }
+  footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+
+  @media (max-width: 820px) {
+    .steps, .features { grid-template-columns: 1fr; }
+    .shots { grid-template-columns: 1fr; }
+    section { padding: 56px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero::before, .runner { animation: none; }
+    .runner { left: 50%; transform: translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <img class="icon" src="img/icon.png" alt="밀크웨이 앱 아이콘" width="96" height="96">
+    <h1 class="title">밀크웨이</h1>
+    <p class="tagline">멈추지 못하는 고양이를 여럿이서 몰고 간다</p>
+    <div class="stores" aria-label="받기">
+      <span class="store" role="link" aria-disabled="true" title="출시 준비 중">
+        <svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="#7cc24a" d="M1 1l14 13L1 27z"/><path fill="#ffe3a0" d="M15 14l4-4 6 3.5c1 .6 1 1.4 0 2L19 18z"/><path fill="#e2707f" d="M1 27l14-13 4 4z"/><path fill="#4fb6e0" d="M1 1l18 9-4 4z"/></svg>
+        <span><small>다운로드</small><b>Google Play</b></span>
+        <em class="soon">준비 중</em>
+      </span>
+      <span class="store" role="link" aria-disabled="true" title="출시 준비 중">
+        <svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true"><path fill="#fff6e0" d="M19.6 14.9c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.6 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM16.6 5.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.7.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.3.1 2.7-.7 3.6-1.7z"/></svg>
+        <span><small>다운로드</small><b>App Store</b></span>
+        <em class="soon">준비 중</em>
+      </span>
+    </div>
+  </div>
+  <div class="ground" aria-hidden="true"></div>
+  <div class="runner" aria-hidden="true"></div>
+</header>
+
+<main>
+  <section class="band-cream">
+    <div class="wrap">
+      <h2>이렇게 놀아요</h2>
+      <div class="steps">
+        <div class="step frame">
+          <div class="num">1</div>
+          <h3>우유는 멈추지 않아요</h3>
+          <p>한번 달리기 시작하면 벽에 닿을 때까지 계속 달려요. 할 수 있는 건 방향을 바꾸는 것뿐.</p>
+        </div>
+        <div class="step frame">
+          <div class="num">2</div>
+          <h3>방향을 나눠 쥐어요</h3>
+          <p>한 폰으로 최대 4명. 둘이면 위·아래와 왼쪽·오른쪽, 넷이면 한 사람이 한 방향만 맡아요.</p>
+        </div>
+        <div class="step frame">
+          <div class="num">3</div>
+          <h3>코인을 모아 그릇까지</h3>
+          <p>제때 꺾어서 코인을 모으고 우유 그릇에 데려다 주면 판을 깨요. "지금 위! 위!"</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-grass">
+    <div class="wrap">
+      <h2>게임 화면</h2>
+      <div class="shots">
+        <figure class="shot frame wide">
+          <img src="img/together.jpg" alt="넷이서 한 폰으로 하는 화면 — 네 모서리에 P1~P4 방향 단추" loading="lazy" width="1280" height="591">
+          <figcaption>넷이서 한 폰으로<span>네 모서리마다 한 사람, 한 방향씩. 판마다 맡는 방향이 바뀌어요.</span></figcaption>
+        </figure>
+        <figure class="shot frame">
+          <img src="img/meadow.jpg" alt="풀밭 판 — 흙길과 덤불, 가시공" loading="lazy" width="1280" height="591">
+          <figcaption>풀밭 판<span>흙길을 따라 숲 사이를 달려요.</span></figcaption>
+        </figure>
+        <figure class="shot frame">
+          <img src="img/water.jpg" alt="물 판 — 물 위 잔디 길, 오리와 연잎" loading="lazy" width="1280" height="591">
+          <figcaption>물 판<span>물 위로 이어진 좁은 잔디 길.</span></figcaption>
+        </figure>
+        <figure class="shot frame">
+          <img src="img/dark.jpg" alt="어둠의 판 — 우유 둘레만 밝고 반딧불이 떠다닌다" loading="lazy" width="1280" height="591">
+          <figcaption>숨겨진 어둠의 판<span>마지막 판을 깨면 열려요. 우유 둘레만 보여요.</span></figcaption>
+        </figure>
+        <figure class="shot frame">
+          <img src="img/online.jpg" alt="친구와 온라인 — 대기실 화면" loading="lazy" width="1280" height="613">
+          <figcaption>친구와 온라인<span>각자 폰으로 같은 방에 모여 함께 달려요.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-cream">
+    <div class="wrap">
+      <h2>이런 게임이에요</h2>
+      <div class="features">
+        <div class="feat frame"><span class="chip">협동</span><h3>한 폰으로 최대 4명</h3><p>방향 단추를 나눠 쥐고 호흡을 맞춰요. 외치는 게 이 게임의 절반.</p></div>
+        <div class="feat frame"><span class="chip">혼자서도</span><h3>스와이프 · 십자 단추</h3><p>화면을 밀거나 십자 단추로 혼자 조종할 수 있어요.</p></div>
+        <div class="feat frame"><span class="chip">공정함</span><h3>피할 수 있는 위험만</h3><p>모든 위험은 미리 보이고, 제때 움직이면 반드시 피할 수 있어요. 죽어도 곧바로 다시.</p></div>
+        <div class="feat frame"><span class="chip">판</span><h3>12개의 판 + 어둠의 판</h3><p>좁은 미로와 넓은 벌판이 번갈아 나오고, 풀밭과 물 판이 있어요.</p></div>
+        <div class="feat frame"><span class="chip">난이도</span><h3>쉬움 · 보통 · 어려움</h3><p>판마다, 인원수마다, 난이도마다 최고 기록이 남아요.</p></div>
+        <div class="feat frame"><span class="chip">깨끗함</span><h3>광고 · 인앱 구매 없음</h3><p>혼자·한 폰으로 할 때는 로그인도 인터넷도 필요 없어요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-night cta">
+    <div class="wrap">
+      <img class="happy" src="img/cat-happy.png" alt="웃는 우유" width="160" height="160">
+      <h2>우유와 함께 달려요</h2>
+      <p>곧 만나요 — 출시되면 여기서 받을 수 있어요.</p>
+      <div class="stores">
+        <span class="store" role="link" aria-disabled="true" title="출시 준비 중">
+          <svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="#7cc24a" d="M1 1l14 13L1 27z"/><path fill="#ffe3a0" d="M15 14l4-4 6 3.5c1 .6 1 1.4 0 2L19 18z"/><path fill="#e2707f" d="M1 27l14-13 4 4z"/><path fill="#4fb6e0" d="M1 1l18 9-4 4z"/></svg>
+          <span><small>다운로드</small><b>Google Play</b></span>
+          <em class="soon">준비 중</em>
+        </span>
+        <span class="store" role="link" aria-disabled="true" title="출시 준비 중">
+          <svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true"><path fill="#fff6e0" d="M19.6 14.9c0-3 2.5-4.5 2.6-4.6-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-4-1-2 0-3.9 1.2-5 3-2.1 3.7-.5 9.2 1.5 12.2 1 1.5 2.2 3.1 3.8 3 1.5-.1 2.1-1 3.9-1s2.4 1 4 1c1.6 0 2.7-1.5 3.7-3 1.2-1.7 1.6-3.3 1.7-3.4-.1 0-3.2-1.2-3.2-4.9zM16.6 5.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.7.8-3.5 1.8-.8.9-1.5 2.3-1.3 3.7 1.3.1 2.7-.7 3.6-1.7z"/></svg>
+          <span><small>다운로드</small><b>App Store</b></span>
+          <em class="soon">준비 중</em>
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>© 2026 밀크웨이 · 글꼴 갈무리(Galmuri, SIL OFL)</span>
+    <nav>
+      <a href="https://forestbird3.github.io/milk-privacy/">개인정보처리방침</a>
+      <a href="https://forestbird3.github.io/milk-privacy/delete-account.html">계정 삭제 안내</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
